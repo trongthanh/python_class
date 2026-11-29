@@ -1,7 +1,8 @@
-"""Week 12 — the Week 11 walker gains short and rubber punches.
+"""Week 13 — your Week 12 Luffy, plus supplied combo, multi-hit and health code.
 
-Positions and hitboxes stay in WORLD pixels; draw() still knows no camera.
-The original crop/pivot data and single-pass attack picture sampler are supplied.
+Every Week 12 method keeps its name and job. Lines marked "NEW" are supplied
+this week; students read them but do not type them. Positions and hitboxes
+stay in WORLD pixels; draw() still knows no camera.
 """
 import pygame
 
@@ -17,8 +18,18 @@ class Luffy:
     STEP_HEIGHT = 12
     SHORT_TIME = 0.30
     WINDUP_TIME = 12 / LUFFY["fps"]["stretch_start"]
-    LAUNCH_TIME = 0.25  # Supplied: five launch poses before the long fist.
+    LAUNCH_TIME = 0.25  # Five launch poses before the long fist.
     STRETCH_TIME = LAUNCH_TIME + 6 / LUFFY["fps"]["stretch_finish"]
+    # NEW — J combo: three single punches, then a fourth press starts "rapid".
+    COMBO_WINDOW = 0.22  # Seconds after a punch ends to press J again.
+    RAPID_PULSE = 0.10  # One new hit every 0.10 s ...
+    RAPID_PULSES = 5  # ... five times.
+    RAPID_TIME = 0.65  # Including three recovery pictures.
+    # NEW — health. Health timers count DOWN: "how much time is left?"
+    MAX_HP = 10
+    HURT_TIME = 0.36  # Hurt pose; no control.
+    INVULNERABLE_TIME = 1.15  # Blinking; other hits are ignored.
+    KNOCKOUT_TIME = 0.88
 
     def __init__(self, surface, center_x, feet_y, platforms=(), floating_platforms=()):
         self.surface = surface
@@ -33,14 +44,23 @@ class Luffy:
         self.vy = 0.0
         self.on_ground = True
         self.space_down = False
-        # STEP 1 — TODO: add j_down and k_down, both initially False.
+        self.j_down = False
+        self.k_down = False
         self.facing = 1
         self.animation = "idle"
         self.animation_time = 0.0
         self.frame_index = 0
-        self.action = ""  # "", "punch", "windup", or "stretch".
+        self.action = ""  # "", "punch", "rapid", "windup", or "stretch".
         self.action_time = 0.0
-        self.hit_targets = []  # Objects already hit during THIS action.
+        self.hit_targets = []  # Objects already hit during THIS pulse.
+        # NEW — combo, pulses and health.
+        self.punch_count = 0  # 1, 2 or 3: which punch of the combo.
+        self.combo_time = 0.0  # Time left to continue the combo.
+        self.pulse = 0  # Which hit pulse of the current action.
+        self.hp = self.MAX_HP
+        self.hurt_time = 0.0
+        self.invulnerable = 0.0
+        self.knockout_time = 0.0
 
     def set_animation(self, name):
         if self.animation != name:
@@ -51,12 +71,13 @@ class Luffy:
     def update(self, dt, keys=None, events=()):
         for event in events:
             self._handle_event(event)
+        self.update_health(dt)  # NEW
         self.update_attack(dt)
 
         direction = 0
-        # Supplied bridge: attacks lock horizontal movement AND facing.
+        # Attacks lock horizontal movement AND facing. NEW: so do hurt and knockout.
         # Gravity/landing still run, so an action cannot suspend Luffy in the air.
-        if keys is not None and self.action == "":
+        if keys is not None and self.action == "" and self.can_act():
             if keys[pygame.K_LEFT] or keys[pygame.K_a]:
                 direction -= 1
             if keys[pygame.K_RIGHT] or keys[pygame.K_d]:
@@ -77,21 +98,113 @@ class Luffy:
         self.choose_animation(direction, keys)
         self.update_animation(dt)
 
+    def can_act(self):
+        # NEW — a hurt or knocked-out Luffy cannot walk, jump or attack.
+        return self.hp > 0 and self.hurt_time == 0
+
     def start_attack(self, name):
-        # STEP 1 — TODO: ignore busy/airborne starts; set action, reset clock and hit list.
-        pass
+        # One grounded press starts one action, not one per frame.
+        if self.action != "" or not self.on_ground or not self.can_act():
+            return
+        # NEW — the J combo. Too slow? The combo starts again from punch 1.
+        if name == "punch":
+            if self.combo_time == 0:
+                self.punch_count = 0
+            if self.punch_count == 3:
+                name = "rapid"
+                self.punch_count = 0
+            else:
+                self.punch_count += 1
+            self.combo_time = 0.0
+        self.action = name
+        self.action_time = 0.0
+        self.hit_targets = []
+        self.pulse = 0
 
     def update_attack(self, dt):
-        # STEP 2 — TODO: advance the action clock and finish the short punch.
-        pass
+        # Advance the action clock; each action ends by itself.
+        if self.action == "":
+            self.combo_time = max(0.0, self.combo_time - dt)  # NEW
+            return
+        self.action_time += dt
+        if self.action == "punch" and self.action_time >= self.SHORT_TIME:
+            self.action = ""
+            self.combo_time = self.COMBO_WINDOW  # NEW — press J again soon!
+        elif self.action == "windup" and self.action_time >= self.WINDUP_TIME:
+            self.action = "stretch"
+            self.action_time = 0.0
+        elif self.action == "stretch" and self.action_time >= self.STRETCH_TIME:
+            self.action = ""
+        elif self.action == "rapid" and self.action_time >= self.RAPID_TIME:  # NEW
+            self.action = ""
+        # NEW — a multi-hit attack is several pulses. Each new pulse gets a
+        # fresh hit list, so each target can be hit once per pulse.
+        pulse = self.attack_pulse()
+        if pulse != self.pulse:
+            self.pulse = pulse
+            self.hit_targets = []
+
+    def attack_pulse(self):
+        # NEW — which pulse is this? Single punches only have pulse 0.
+        if self.action == "rapid":
+            return int(self.action_time / self.RAPID_PULSE)
+        if self.action == "stretch" and self.action_time >= self.LAUNCH_TIME:
+            # One pulse per stretch_finish picture: the fist grows each time.
+            return int((self.action_time - self.LAUNCH_TIME) * LUFFY["fps"]["stretch_finish"])
+        return 0
 
     def cancel_windup(self):
-        # STEP 5 — TODO: cancel only the windup when K is released early.
-        pass
+        # Releasing early cancels; releasing after the throw does not.
+        if self.action == "windup":
+            self.action = ""
+            self.action_time = 0.0
 
     def attack_rect(self):
-        # STEP 3 — TODO: make a front-facing world Rect only in the active window.
-        return None
+        # A hit exists only during the active part of an action.
+        reach = 0
+        if self.action == "punch" and 0.10 <= self.action_time < 0.20:
+            reach = 27
+        # The first four finish pictures extend the rubber fist.
+        elif self.action == "stretch" and self.LAUNCH_TIME <= self.action_time < self.LAUNCH_TIME + 4 / LUFFY["fps"]["stretch_finish"]:
+            picture = self.animations["stretch_finish"][self.frame_index]
+            reach = picture["image"].get_width() - picture["pivot"][0] - 12
+        # NEW — the rapid barrage is active during its five pulses.
+        elif self.action == "rapid" and self.action_time < self.RAPID_PULSES * self.RAPID_PULSE:
+            reach = 40
+        if reach == 0:
+            return None
+        box = pygame.Rect(0, 0, reach, 16)
+        box.top = round(self.rect.bottom - 32)
+        if self.facing == 1:
+            box.left = round(self.rect.right)
+        else:
+            box.right = round(self.rect.left)
+        return box
+
+    def update_health(self, dt):
+        # NEW — health timers count down to zero.
+        self.hurt_time = max(0.0, self.hurt_time - dt)
+        self.invulnerable = max(0.0, self.invulnerable - dt)
+        self.knockout_time = max(0.0, self.knockout_time - dt)
+
+    def hurt(self):
+        # NEW — like the pirate's take_hit(), plus a protection timer.
+        if self.invulnerable > 0 or self.hp == 0:
+            return
+        self.hp -= 1
+        self.invulnerable = self.INVULNERABLE_TIME
+        self.action = ""  # A hit interrupts any punch or windup.
+        self.action_time = 0.0
+        self.punch_count = 0
+        self.combo_time = 0.0
+        if self.hp == 0:
+            self.knockout_time = self.KNOCKOUT_TIME
+        else:
+            self.hurt_time = self.HURT_TIME
+
+    def knockout_finished(self):
+        # NEW — the World waits for the knockout pictures before game over.
+        return self.hp == 0 and self.knockout_time == 0
 
     def climb_or_block(self, previous, direction):
         # Unchanged Week 11 terrain rule.
@@ -129,14 +242,18 @@ class Luffy:
                     self.on_ground = True
 
     def jump(self):
-        if self.on_ground and self.action == "":
+        if self.on_ground and self.action == "" and self.can_act():
             self.vy = self.JUMP
             self.on_ground = False
 
     def choose_animation(self, direction, keys):
-        # Supplied: action poses take priority over the existing physics poses.
-        if self.action == "punch":
-            self.set_animation("punch")
+        # Priority: knockout > hurt (NEW) > attack > jump > walk/idle.
+        if self.hp == 0:
+            self.set_animation("knockout")
+        elif self.hurt_time > 0:
+            self.set_animation("hurt")
+        elif self.action == "punch" or self.action == "rapid":
+            self.set_animation(self.action)
         elif self.action == "windup":
             self.set_animation("stretch_start")
         elif self.action == "stretch":
@@ -155,26 +272,53 @@ class Luffy:
             self.set_animation("idle")
 
     def _handle_event(self, event):
-        # Supplied Week 10 Space handling and OS-repeat guard.
+        # Unchanged from Week 12. J starts on a fresh press; KEYUP allows the
+        # next one. K starts windup; KEYUP cancels only before the throw.
         if event.type == pygame.WINDOWFOCUSLOST:
             self.space_down = False
+            self.j_down = False
+            self.k_down = False
+            self.cancel_windup()
         elif event.type == pygame.KEYUP:
             if event.key == pygame.K_SPACE:
                 self.space_down = False
-            # STEP 1 — TODO: release J; Step 5 will also release/cancel K.
+            elif event.key == pygame.K_j:
+                self.j_down = False
+            elif event.key == pygame.K_k:
+                self.k_down = False
+                self.cancel_windup()
         elif event.type == pygame.KEYDOWN and not getattr(event, "repeat", False):
-            # STEP 1 — TODO: a fresh J press starts "punch".
-            # STEP 5 — TODO: a fresh K press starts "windup".
             if event.key == pygame.K_SPACE and not self.space_down:
                 self.space_down = True
                 self.jump()
+            elif event.key == pygame.K_j and not self.j_down:
+                self.j_down = True
+                self.start_attack("punch")
+            elif event.key == pygame.K_k and not self.k_down:
+                self.k_down = True
+                self.start_attack("windup")
 
     def update_animation(self, dt):
-        # Supplied art sampler: attack pictures play ONCE, never modulo-loop.
+        # Supplied art sampler: attack and health pictures play ONCE.
         self.animation_time += dt
         frames = self.animations[self.animation]
-        if self.action == "punch":
-            self.frame_index = min(4, int(self.action_time / self.SHORT_TIME * 5))
+        if self.animation in ("hurt", "knockout"):
+            speed = LUFFY["fps"][self.animation]
+            self.frame_index = min(len(frames) - 1, int(self.animation_time * speed))
+        elif self.action == "punch":
+            # NEW — punch 1, 2 and 3 use pictures 0–4, 5–9 and 10–13.
+            first = (self.punch_count - 1) * 5
+            count = 5
+            if self.punch_count == 3:
+                count = 4
+            self.frame_index = first + min(count - 1, int(self.action_time / self.SHORT_TIME * count))
+        elif self.action == "rapid":
+            # NEW — one picture per pulse, then three quick recovery pictures.
+            if self.action_time < self.RAPID_PULSES * self.RAPID_PULSE:
+                self.frame_index = int(self.action_time / self.RAPID_PULSE)
+            else:
+                recovery = self.action_time - self.RAPID_PULSES * self.RAPID_PULSE
+                self.frame_index = min(7, 5 + int(recovery / 0.05))
         elif self.action == "windup":
             self.frame_index = min(11, int(self.action_time * LUFFY["fps"]["stretch_start"]))
         elif self.action == "stretch":
@@ -191,6 +335,10 @@ class Luffy:
             self.frame_index = int(self.animation_time * speed) % len(frames)
 
     def draw(self):
+        # NEW — blink while protected: skip drawing on every other 1/12 s.
+        if self.hp > 0 and self.hurt_time == 0 and self.invulnerable > 0:
+            if int(self.invulnerable * 12) % 2 == 0:
+                return
         # Unchanged Week 9 foot-pivot drawing. No camera arithmetic.
         frame = self.animations[self.animation][self.frame_index]
         image = frame["image"]

@@ -33,24 +33,27 @@ python3 main.py
 Các tệp đó là module được game sử dụng. Hướng dẫn và các mục `TODO` trong
 starter cho biết phần cần hoàn thành. Hãy sao lưu bài trước khi chỉnh sửa.
 
-## Starter tuần 12 — Hai kiểu đấm
+## Starter tuần 13 — Hải tặc phản công
 
-Tiếp tục luyện tập trên boong tàu của tuần 11. Học sinh hoàn thành 5 bước:
-cờ trạng thái phím và sự kiện J, đồng hồ hành động, hitbox trước mặt, kiểm tra
-trúng đòn một lần mỗi hành động, rồi sự kiện K với lấy đà/đấm xa/hủy sớm.
+Tiếp tục trên boong tàu với ba Pirate: gần điểm xuất phát, giữa boong và trước
+EXIT. Học sinh sửa `enemy.py` và `world.py` qua 5 bước: HP và đếm ngược khi bị
+đánh/hạ gục, đi tuần, phát hiện Luffy và lấy đà, hitbox nhát chém, rồi nối nhát
+chém với HP của Luffy.
 
-J/K ban đầu chưa hoạt động: đây là phần học sinh sẽ tự viết. Pirate đứng yên
-để luyện hitbox, chưa có AI hoặc HP. R đặt lại bài tập; F1/F2 xem hitbox/camera.
-Bài này chưa có chuyển cảnh hoặc phím N/T.
+`luffy.py` vẫn giữ tên các hàm của tuần 12. Các dòng ghi `NEW` đã được viết sẵn:
+combo J (3 cú đấm rồi tung loạt đấm nhanh), cú K có 4 nhịp trúng đòn khi nắm
+đấm dài ra, và HP/bị thương/bất tử ngắn/hạ gục của Luffy. Ban đầu Pirate đứng
+yên và chưa mất HP: đây là phần học sinh sẽ tự viết. R chơi lại; F1/F2 xem
+hitbox/bản đồ. Bài này chưa có chuyển cảnh hoặc âm thanh.
 
 ## Các tệp trong dự án One Piece
 
 | Tệp / thư mục | Nội dung |
 |---|---|
 | `main.py` | Điểm khởi chạy game, vòng lặp và sự kiện cửa sổ |
-| `luffy.py` | Nhân vật Luffy, di chuyển và hoạt ảnh |
+| `luffy.py` | Nhân vật Luffy: di chuyển, đấm, HP và hoạt ảnh |
 | `world.py` | Cảnh game, mặt đất và camera; xuất hiện từ bài cuộn cảnh |
-| `enemy.py` | Pirate đứng yên, hitbox và phản hồi khi trúng đòn; từ tuần 12 |
+| `enemy.py` | Pirate: hitbox, HP, đi tuần, tấn công và hoạt ảnh; từ tuần 12 |
 | `frames.py` | Cấu hình khung hình và điểm neo của sprite |
 | `spritesheet.py` | Cắt hình từ spritesheet và xử lý màu nền |
 | `assets/` | Hình ảnh và ghi chú nguồn; xem `assets/CREDITS.md` nếu có |

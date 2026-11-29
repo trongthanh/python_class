@@ -1,15 +1,16 @@
-"""Supplied original-sheet crops/pivots; Week 12 adds punch and rubber rows.
+"""Supplied original-sheet crops/pivots and playback speeds.
 
-Short punch samples the first five punch pictures once. Rubber windup uses
-the first twelve stretch_start pictures, then five launch poses from that row,
-then all six stretch_finish pictures.
-FPS belongs with the art; jump poses still follow vertical speed.
+Luffy keeps Week 12's rows and adds rapid, hurt and knockout pictures.
+The three J punches use slices 0-4, 5-9 and 10-13 of the punch row.
+The pirate gains walk, attack, hurt and knockout pictures from the same sheet.
+FPS belongs with the art; enemy.py chooses which picture shows.
 """
 
 LUFFY = {'image': 'luffy.png',
  'background': [99, 206, 181],
  'source_facing': 1,
- 'fps': {'idle': 6, 'walk': 9, 'stretch_start': 18, 'stretch_finish': 12},
+ 'fps': {'idle': 6, 'walk': 9, 'stretch_start': 18, 'stretch_finish': 12,
+         'hurt': 12, 'knockout': 8},
  'actions': {'idle': [{'rect': [11, 8, 35, 52], 'pivot': [17, 45]},
                       {'rect': [60, 8, 36, 52], 'pivot': [18, 45]},
                       {'rect': [106, 8, 37, 52], 'pivot': [18, 45]},
@@ -68,14 +69,41 @@ LUFFY = {'image': 'luffy.png',
                                 {'rect': [228, 468, 116, 51], 'pivot': [23, 41]},
                                 {'rect': [347, 468, 125, 51], 'pivot': [23, 42]},
                                 {'rect': [476, 468, 36, 51], 'pivot': [18, 42]},
-                                {'rect': [520, 468, 37, 51], 'pivot': [18, 42]}]}}
+                                {'rect': [520, 468, 37, 51], 'pivot': [18, 42]}],
+             'rapid': [{'rect': [14, 310, 76, 65], 'pivot': [23, 58]},
+                       {'rect': [99, 310, 88, 65], 'pivot': [23, 56]},
+                       {'rect': [198, 310, 84, 65], 'pivot': [23, 56]},
+                       {'rect': [298, 310, 82, 65], 'pivot': [23, 56]},
+                       {'rect': [385, 310, 45, 65], 'pivot': [22, 54]},
+                       {'rect': [446, 310, 43, 65], 'pivot': [21, 55]},
+                       {'rect': [496, 310, 41, 65], 'pivot': [20, 54]},
+                       {'rect': [540, 310, 42, 65], 'pivot': [21, 54]}],
+             'hurt': [{'rect': [15, 541, 37, 55], 'pivot': [18, 44]},
+                      {'rect': [63, 541, 41, 55], 'pivot': [20, 44]},
+                      {'rect': [111, 541, 50, 55], 'pivot': [23, 44]}],
+             'knockout': [{'rect': [18, 612, 39, 46], 'pivot': [19, 35]},
+                          {'rect': [67, 612, 37, 46], 'pivot': [18, 35]},
+                          {'rect': [116, 612, 52, 46], 'pivot': [23, 35]},
+                          {'rect': [172, 612, 52, 46], 'pivot': [23, 35]}]}}
 
-# Supplied: one original idle crop, not an animation or an AI lesson.
-PIRATE = {
-    "image": "pirate.png",
-    "background": [255, 128, 0],
-    "source_facing": -1,
-    "actions": {
-        "idle": [{"rect": [20, 37, 45, 44], "pivot": [21, 43]}],
-    },
-}
+# Week 13: the same pirate sheet, now with every row we need.
+PIRATE = {'image': 'pirate.png',
+ 'background': [255, 128, 0],
+ 'source_facing': -1,
+ 'fps': {'idle': 3, 'walk': 8, 'knockout': 4},
+ 'actions': {'idle': [{'rect': [19, 37, 37, 45], 'pivot': [22, 41]},
+                      {'rect': [85, 37, 37, 45], 'pivot': [22, 40]}],
+             'walk': [{'rect': [20, 104, 45, 46], 'pivot': [21, 41]},
+                      {'rect': [85, 104, 50, 46], 'pivot': [23, 41]},
+                      {'rect': [152, 104, 50, 46], 'pivot': [23, 41]},
+                      {'rect': [219, 104, 50, 46], 'pivot': [25, 41]},
+                      {'rect': [282, 104, 50, 46], 'pivot': [23, 41]},
+                      {'rect': [345, 104, 50, 46], 'pivot': [23, 41]}],
+             'attack': [{'rect': [8, 172, 57, 45], 'pivot': [30, 38]},
+                        {'rect': [76, 172, 66, 45], 'pivot': [28, 37]},
+                        {'rect': [145, 172, 63, 45], 'pivot': [30, 40]},
+                        {'rect': [205, 172, 72, 45], 'pivot': [39, 38]},
+                        {'rect': [285, 172, 55, 46], 'pivot': [29, 42]}],
+             'hurt': [{'rect': [20, 237, 59, 51], 'pivot': [26, 47]}],
+             'knockout': [{'rect': [79, 237, 76, 50], 'pivot': [32, 44]},
+                          {'rect': [157, 239, 60, 47], 'pivot': [31, 42]}]}}

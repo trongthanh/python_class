@@ -1,4 +1,4 @@
-"""Run this file. Edit luffy.py (Steps 1–3, 5) and world.py (Step 4)."""
+"""Run this file. Edit enemy.py (Steps 1–4) and world.py (Step 5)."""
 import pygame
 
 from world import HEIGHT, WIDTH, World
@@ -11,10 +11,10 @@ def main():
     pygame.display.init()
     pygame.font.init()
     window = pygame.display.set_mode((WIDTH * SCALE, HEIGHT * SCALE))
-    pygame.display.set_caption("Week 12 - Two punch styles")
+    pygame.display.set_caption("Week 13 - Pirates Fight Back")
     screen = pygame.Surface((WIDTH, HEIGHT))
     clock = pygame.time.Clock()
-    world = World()  # Keep practising on Week 11's lower deck.
+    world = World()  # Same lower deck, one pirate encounter.
 
     running = True
     while running:

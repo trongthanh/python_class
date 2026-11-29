@@ -1,4 +1,4 @@
-"""Week 12 — practice punches on Week 11's lower deck; no scene transitions."""
+"""Week 13 — three pirates on the lower deck; no scene transitions."""
 from pathlib import Path
 
 import pygame
@@ -10,8 +10,7 @@ ASSETS = Path(__file__).resolve().parent / "assets"
 WIDTH = 240
 HEIGHT = 160
 
-# Supplied Week 11 terrain and three static pirate practice positions.
-# Multi-scene data and transitions are deferred to a later lesson.
+# Same terrain. Enemy entries are centre x, feet y, left limit, right limit.
 SCENE = {'title': 'LOWER DECK',
   'picture': 'ship_2.png',
   'spawn': (45, 250),
@@ -35,7 +34,8 @@ SCENE = {'title': 'LOWER DECK',
             (1049, 173, 220)],
   'ledges': [(242, 189, 62), (354, 155, 62), (466, 123, 62), (817, 173, 97), (988, 189, 62)],
   'exit': (1242, 120, 23, 62),
-  'enemies': [(85, 250), (140, 250), (600, 253)]}
+  # Near the start, mid-deck, and on the upper deck before the EXIT.
+  'enemies': [(105, 250, 75, 155), (690, 253, 650, 725), (1150, 173, 1100, 1200)]}
 
 
 class World:
@@ -62,27 +62,55 @@ class World:
         self.player = Luffy(self.surface, x, feet, platforms=self.platforms,
                             floating_platforms=self.floating_platforms)
         self.targets = []
-        for x, feet in self.scene["enemies"]:
-            self.targets.append(Enemy(self.surface, x, feet))
+        for x, feet, left, right in self.scene["enemies"]:
+            self.targets.append(Enemy(self.surface, x, feet, left, right))
         self.camera = pygame.Rect(0, 0, WIDTH, HEIGHT)
         self.done = False
+        self.game_over = False
         self.follow_player()
 
     def update(self, dt, keys=None, events=()):
-        if self.done:
+        if self.done or self.game_over:
             return
-        for target in self.targets:
-            target.update(dt)
+        if self.player.hp == 0:
+            self.player.update(dt)  # Finish the supplied knockout pictures.
+            self.follow_player()
+            if self.player.knockout_finished():
+                self.game_over = True
+            return
         self.player.update(dt, keys, events)
         self.hit_targets()
+        for target in self.targets:
+            target.update(dt, player=self.player)
+            self.hit_player(target)
+            if self.player.hp == 0:
+                break
+        self.remove_finished_knockouts()
         self.follow_player()
         gate = pygame.Rect(self.scene["exit"])
-        if self.player.rect.colliderect(gate):
+        if self.player.hp > 0 and self.player.rect.colliderect(gate):
             self.done = True
 
     def hit_targets(self):
-        # STEP 4 — TODO: test world Rect overlap; remember each target hit this action.
+        # Unchanged from Week 12: once per target per action PULSE.
+        box = self.player.attack_rect()
+        if box is None:
+            return
+        for target in self.targets:
+            if box.colliderect(target.rect) and target not in self.player.hit_targets:
+                target.take_hit()
+                self.player.hit_targets.append(target)
+
+    def hit_player(self, target):
+        # STEP 5 — TODO: if the strike box touches Luffy, hurt him once per strike.
         pass
+
+    def remove_finished_knockouts(self):
+        remaining = []
+        for target in self.targets:
+            if target.hp > 0 or target.knockout_time > 0:
+                remaining.append(target)
+        self.targets = remaining
 
     def follow_player(self):
         self.camera.centerx = self.player.rect.centerx
@@ -103,7 +131,7 @@ class World:
         if self.show_map:
             self.draw_map(screen)
         self.draw_hud(screen)
-        if self.done:
+        if self.done or self.game_over:
             self.draw_banner(screen)
 
     def draw_sky(self, screen):
@@ -124,6 +152,11 @@ class World:
         pygame.draw.rect(self.surface, "cyan", self.player.rect, 1)
         for target in self.targets:
             pygame.draw.rect(self.surface, "white", target.rect, 1)
+            pygame.draw.line(self.surface, "yellow", (target.left_x, target.rect.bottom - 1),
+                             (target.right_x, target.rect.bottom - 1))
+            danger = target.danger_rect()
+            if danger is not None:
+                pygame.draw.rect(self.surface, "orangered", danger, 1)
         box = self.player.attack_rect()
         if box is not None:
             pygame.draw.rect(self.surface, "red", box, 1)
@@ -142,17 +175,20 @@ class World:
         strip.fill((0, 0, 0, 190))
         screen.blit(strip, (0, HEIGHT - 23))
         lines = ["A/D: walk  SPACE: jump  J: punch  K: hold",
-                 "R: reset practice  F1/F2: debug"]
+                 "R: restart  F1/F2: debug"]
         for number, line in enumerate(lines):
             screen.blit(self.font.render(line, True, "white"), (3, HEIGHT - 21 + number * 10))
         title = self.font.render(self.scene["title"], True, "white")
         screen.blit(title, (4, 3))
+        hp = self.font.render(f"Luffy HP: {self.player.hp}", True, "white")
+        screen.blit(hp, hp.get_rect(topright=(WIDTH - 4, 3)))
 
     def draw_banner(self, screen):
         shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
         shade.fill((0, 0, 0, 150))
         screen.blit(shade, (0, 0))
-        label = self.big_font.render("SCENE CLEAR!", True, "gold")
+        message = "KNOCKED OUT!" if self.game_over else "SCENE CLEAR!"
+        label = self.big_font.render(message, True, "gold")
         screen.blit(label, label.get_rect(center=(WIDTH // 2, 68)))
-        label = self.font.render("R: return to punch practice", True, "white")
+        label = self.font.render("R: restart the encounter", True, "white")
         screen.blit(label, label.get_rect(center=(WIDTH // 2, 91)))
