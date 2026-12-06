@@ -33,18 +33,21 @@ python3 main.py
 Các tệp đó là module được game sử dụng. Hướng dẫn và các mục `TODO` trong
 starter cho biết phần cần hoàn thành. Hãy sao lưu bài trước khi chỉnh sửa.
 
-## Starter tuần 13 — Hải tặc phản công
+## Starter tuần 14 — Tia lửa và quả cam
 
-Tiếp tục trên boong tàu với ba Pirate: gần điểm xuất phát, giữa boong và trước
-EXIT. Học sinh sửa `enemy.py` và `world.py` qua 5 bước: HP và đếm ngược khi bị
-đánh/hạ gục, đi tuần, phát hiện Luffy và lấy đà, hitbox nhát chém, rồi nối nhát
-chém với HP của Luffy.
+Tiếp tục trên boong tàu với ba Pirate của tuần 13, giờ đã đánh trả được. Starter
+có sẵn âm thanh nhảy, đấm, chém và trúng đòn, nhưng chưa có tia lửa, tim vẫn
+trống và chưa thấy cam. Học sinh làm 5 bước, mỗi bước chạy thử đều thấy kết quả
+mới:
 
-`luffy.py` vẫn giữ tên các hàm của tuần 12. Các dòng ghi `NEW` đã được viết sẵn:
-combo J (3 cú đấm rồi tung loạt đấm nhanh), cú K có 4 nhịp trúng đòn khi nắm
-đấm dài ra, và HP/bị thương/bất tử ngắn/hạ gục của Luffy. Ban đầu Pirate đứng
-yên và chưa mất HP: đây là phần học sinh sẽ tự viết. R chơi lại; F1/F2 xem
-hitbox/bản đồ. Bài này chưa có chuyển cảnh hoặc âm thanh.
+1. Tia lửa khi trúng đòn (`effects.py`, `world.py`): đứng yên → bay ra → tắt dần.
+2. Vẽ một trái tim cho mỗi HP trên màn hình (`world.py`).
+3. Vẽ cam trên boong tàu (`items.py`).
+4. Chạm cam → ăn → hồi máu, kèm âm thanh (`luffy.py`, `items.py`, `world.py`).
+5. Luật hồi máu: không quá 10 HP, đầy máu thì để cam lại (`luffy.py`).
+
+R chơi lại; F1/F2 xem hitbox/bản đồ. EXIT dừng cảnh trên cùng boong, chưa
+chuyển cảnh.
 
 ## Các tệp trong dự án One Piece
 
@@ -54,9 +57,13 @@ hitbox/bản đồ. Bài này chưa có chuyển cảnh hoặc âm thanh.
 | `luffy.py` | Nhân vật Luffy: di chuyển, đấm, HP và hoạt ảnh |
 | `world.py` | Cảnh game, mặt đất và camera; xuất hiện từ bài cuộn cảnh |
 | `enemy.py` | Pirate: hitbox, HP, đi tuần, tấn công và hoạt ảnh; từ tuần 12 |
+| `effects.py` | Tia lửa khi trúng đòn; từ tuần 14 |
+| `items.py` | Cam trên boong và việc ăn cam; từ tuần 14 |
+| `hud.py` | Khung tim và tên màn chơi trên màn hình; từ tuần 14 |
+| `audio.py` | Nạp và phát âm thanh theo tên; từ tuần 14 |
 | `frames.py` | Cấu hình khung hình và điểm neo của sprite |
 | `spritesheet.py` | Cắt hình từ spritesheet và xử lý màu nền |
-| `assets/` | Hình ảnh và ghi chú nguồn; xem `assets/CREDITS.md` nếu có |
+| `assets/` | Hình ảnh, âm thanh và ghi chú nguồn; xem `assets/CREDITS.md` nếu có |
 | `support/` | Công cụ hỗ trợ trình soạn thảo, không phải mã chạy game |
 
 Danh sách module có thể thay đổi theo tuần. Tôn trọng ghi chú nguồn và quyền

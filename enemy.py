@@ -5,6 +5,8 @@ The pictures come from the same pirate sheet; choose_picture() is supplied.
 """
 import pygame
 
+from audio import play_sound
+
 from frames import PIRATE
 from spritesheet import SpriteSheet
 
@@ -42,21 +44,65 @@ class Enemy:
         self.font = pygame.font.Font(None, 12)
 
     def take_hit(self):
-        # STEP 1 — TODO: lose one HP; start the hurt or knockout countdown.
-        pass
+        # STEP 1 — lose one HP; a hit interrupts the pirate's own attack.
+        if self.hp == 0:
+            return
+        self.hp -= 1
+        self.attack_time = 0.0
+        if self.hp == 0:
+            self.knockout_time = self.KNOCKOUT_TIME
+        else:
+            self.hurt_time = self.HURT_TIME
 
     def update(self, dt, keys=None, player=None):
         self.animation_time += dt  # Supplied: idle/walk pictures keep playing.
-        # STEP 1 — TODO: count down knockout/hurt time; do nothing else then.
-        # STEP 3 — TODO: finish the current attack, or decide to start one.
+        # STEP 1 — while knocked out or hurt, count down and do nothing else.
+        if self.hp == 0:
+            self.knockout_time = max(0.0, self.knockout_time - dt)
+            return
+        if self.hurt_time > 0:
+            self.hurt_time = max(0.0, self.hurt_time - dt)
+            return
+        # STEP 3 — finish the current attack, or decide to start one.
+        if self.attack_time > 0:
+            previous = self.attack_time
+            self.attack_time = max(0.0, self.attack_time - dt)
+            if self.attack_time <= self.STRIKE + self.RECOVERY < previous:
+                play_sound("slash")
+            return
+        if player is not None:
+            distance_x = player.rect.centerx - self.rect.centerx
+            same_height = abs(player.rect.centery - self.rect.centery) <= 12
+            if same_height and abs(distance_x) <= self.NOTICE_DISTANCE:
+                self.facing = 1
+                if distance_x < 0:
+                    self.facing = -1
+                self.attack_time = self.WINDUP + self.STRIKE + self.RECOVERY
+                self.hit_this_strike = False
+                return
         self.patrol(dt)
 
     def patrol(self, dt):
-        # STEP 2 — TODO: walk; at either end, stop exactly on the end and turn.
-        pass
+        # STEP 2 — walk; at either end, stop exactly on the end and turn.
+        self.rect.centerx += self.direction * self.SPEED * dt
+        if self.rect.centerx <= self.left_x:
+            self.rect.centerx = self.left_x
+            self.direction = 1
+        elif self.rect.centerx >= self.right_x:
+            self.rect.centerx = self.right_x
+            self.direction = -1
+        self.facing = self.direction
 
     def danger_rect(self):
-        # STEP 4 — TODO: return a front box during the strike only.
+        # STEP 4 — the sword box exists only during the strike, in front.
+        if self.RECOVERY < self.attack_time <= self.STRIKE + self.RECOVERY:
+            box = pygame.FRect(0, 0, self.REACH, 16)
+            box.centery = self.rect.centery
+            if self.facing == 1:
+                box.left = self.rect.right
+            else:
+                box.right = self.rect.left
+            return box
         return None
 
     def is_warning(self):

@@ -6,6 +6,8 @@ stay in WORLD pixels; draw() still knows no camera.
 """
 import pygame
 
+from audio import play_sound
+
 from frames import LUFFY
 from spritesheet import SpriteSheet
 
@@ -56,6 +58,7 @@ class Luffy:
         # NEW — combo, pulses and health.
         self.punch_count = 0  # 1, 2 or 3: which punch of the combo.
         self.combo_time = 0.0  # Time left to continue the combo.
+        self.swing_sounded = False
         self.pulse = 0  # Which hit pulse of the current action.
         self.hp = self.MAX_HP
         self.hurt_time = 0.0
@@ -120,6 +123,7 @@ class Luffy:
         self.action_time = 0.0
         self.hit_targets = []
         self.pulse = 0
+        self.swing_sounded = False
 
     def update_attack(self, dt):
         # Advance the action clock; each action ends by itself.
@@ -142,6 +146,7 @@ class Luffy:
         pulse = self.attack_pulse()
         if pulse != self.pulse:
             self.pulse = pulse
+            self.swing_sounded = False
             self.hit_targets = []
 
     def attack_pulse(self):
@@ -186,6 +191,10 @@ class Luffy:
         self.hurt_time = max(0.0, self.hurt_time - dt)
         self.invulnerable = max(0.0, self.invulnerable - dt)
         self.knockout_time = max(0.0, self.knockout_time - dt)
+
+    def heal(self, amount):
+        # TODO 4: add HP and report success. TODO 5: refuse at 0 or full, then cap.
+        return False
 
     def hurt(self):
         # NEW — like the pirate's take_hit(), plus a protection timer.
@@ -244,6 +253,7 @@ class Luffy:
     def jump(self):
         if self.on_ground and self.action == "" and self.can_act():
             self.vy = self.JUMP
+            play_sound("jump")
             self.on_ground = False
 
     def choose_animation(self, direction, keys):

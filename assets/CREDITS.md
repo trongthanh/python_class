@@ -1,4 +1,7 @@
-# Week 12 asset credits and restrictions
+# Week 14 asset credits and restrictions
+
+`food.png` (27 × 31) is the orange from the local One Piece teacher reference;
+keep the same classroom/local-use restrictions. Other assets come from Week 13.
 
 These One Piece game rips are not CC0 Kenney art. No ownership or redistribution
 permission is claimed by this course. Keep this slice for classroom/local use;
@@ -25,7 +28,7 @@ or replacing it with distributable artwork.
   credits remain on the sheet. `PIRATE` uses its first idle crop at
   `(20, 37, 45, 44)` with foot pivot `(21, 43)` and orange color key
   `(255, 128, 0)`. Week 12 draws this one static picture; it does not animate.
-  The same copyrighted-art restrictions apply. No audio is included.
+  The same copyrighted-art restrictions apply. The bundled WAV effects come from the local One Piece GBA teacher reference (audio rip by G.o.D.). The same classroom/local-use restrictions apply; do not distribute publicly without clearance. See the reference game's TEACHER_NOTES.md for provenance.
 
 Collision platforms were traced from the reference `ship_*_guide.png` red
 lines. Those teacher guides and the large original source pack are not shipped.

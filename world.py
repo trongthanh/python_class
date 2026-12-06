@@ -1,9 +1,14 @@
-"""Week 13 — three pirates on the lower deck; no scene transitions."""
+"""Week 14 — food and three pirates on the lower deck; no scene transitions."""
 from pathlib import Path
 
 import pygame
 
+from hud import Hud
+
+from audio import play_sound
+from effects import HitParticle
 from enemy import Enemy
+from items import Food
 from luffy import Luffy
 
 ASSETS = Path(__file__).resolve().parent / "assets"
@@ -11,7 +16,7 @@ WIDTH = 240
 HEIGHT = 160
 
 # Same terrain. Enemy entries are centre x, feet y, left limit, right limit.
-SCENE = {'title': 'LOWER DECK',
+SCENE = {'stage': 2, 'title': 'Lower Deck',
   'picture': 'ship_2.png',
   'spawn': (45, 250),
   'floor': [(0, 250, 240),
@@ -35,6 +40,7 @@ SCENE = {'title': 'LOWER DECK',
   'ledges': [(242, 189, 62), (354, 155, 62), (466, 123, 62), (817, 173, 97), (988, 189, 62)],
   'exit': (1242, 120, 23, 62),
   # Near the start, mid-deck, and on the upper deck before the EXIT.
+  'food': [(196, 250), (590, 253), (860, 173)],
   'enemies': [(105, 250, 75, 155), (690, 253, 650, 725), (1150, 173, 1100, 1200)]}
 
 
@@ -53,6 +59,7 @@ class World:
             self.floating_platforms.append(pygame.Rect(left, top, width, 6))
         self.debug = False
         self.show_map = False
+        self.hud = Hud((WIDTH, HEIGHT), Luffy.MAX_HP, self.scene["stage"], self.scene["title"])
         self.font = pygame.font.Font(None, 12)
         self.big_font = pygame.font.Font(None, 24)
         self.reset()
@@ -64,14 +71,19 @@ class World:
         self.targets = []
         for x, feet, left, right in self.scene["enemies"]:
             self.targets.append(Enemy(self.surface, x, feet, left, right))
+        self.foods = []
+        for x, feet in self.scene["food"]:
+            self.foods.append(Food(self.surface, x, feet))
         self.camera = pygame.Rect(0, 0, WIDTH, HEIGHT)
         self.done = False
         self.game_over = False
+        self.particles = []
         self.follow_player()
 
     def update(self, dt, keys=None, events=()):
         if self.done or self.game_over:
             return
+        self.update_particles(dt)
         if self.player.hp == 0:
             self.player.update(dt)  # Finish the supplied knockout pictures.
             self.follow_player()
@@ -86,23 +98,54 @@ class World:
             if self.player.hp == 0:
                 break
         self.remove_finished_knockouts()
+        self.collect_food()
         self.follow_player()
         gate = pygame.Rect(self.scene["exit"])
         if self.player.hp > 0 and self.player.rect.colliderect(gate):
             self.done = True
+
+    def collect_food(self):
+        # TODO 4: keep uneaten food; play the food sound for eaten food.
+        pass
 
     def hit_targets(self):
         # Unchanged from Week 12: once per target per action PULSE.
         box = self.player.attack_rect()
         if box is None:
             return
+        if not self.player.swing_sounded:
+            play_sound("punch")
+            self.player.swing_sounded = True
         for target in self.targets:
             if box.colliderect(target.rect) and target not in self.player.hit_targets:
+                previous_hp = target.hp
                 target.take_hit()
+                if target.hp < previous_hp:
+                    self.show_hit(box.clip(target.rect).center)
                 self.player.hit_targets.append(target)
 
     def hit_player(self, target):
-        # STEP 5 — TODO: if the strike box touches Luffy, hurt him once per strike.
+        # STEP 5 — the pirate's strike box against Luffy's body, once per strike.
+        danger = target.danger_rect()
+        if danger is None or target.hit_this_strike:
+            return
+        if self.player.rect.colliderect(danger):
+            target.hit_this_strike = True
+            previous_hp = self.player.hp
+            self.player.hurt()
+            if self.player.hp < previous_hp:
+                self.show_hit(self.player.rect.clip(danger).center)
+
+    def show_hit(self, contact):
+        play_sound("hit")
+        # TODO 1a: add six sparks at the contact point.
+
+    def update_particles(self, dt):
+        # TODO 1b: move every spark. TODO 1c: keep only live ones.
+        pass
+
+    def draw_particles(self):
+        # TODO 1a: draw every spark on the world surface.
         pass
 
     def remove_finished_knockouts(self):
@@ -122,9 +165,12 @@ class World:
         self.surface.fill((0, 0, 0, 0))
         self.surface.blit(self.background, (0, 0))
         self.draw_exit()
+        for food in self.foods:
+            food.draw()
         for target in self.targets:
             target.draw()
         self.player.draw()
+        self.draw_particles()
         if self.debug:
             self.draw_debug()
         screen.blit(self.surface, (0, 0), self.camera)
@@ -171,17 +217,12 @@ class World:
         pygame.draw.rect(screen, "yellow", view, 1)
 
     def draw_hud(self, screen):
-        strip = pygame.Surface((WIDTH, 23), pygame.SRCALPHA)
-        strip.fill((0, 0, 0, 190))
-        screen.blit(strip, (0, HEIGHT - 23))
-        lines = ["A/D: walk  SPACE: jump  J: punch  K: hold",
-                 "R: restart  F1/F2: debug"]
-        for number, line in enumerate(lines):
-            screen.blit(self.font.render(line, True, "white"), (3, HEIGHT - 21 + number * 10))
-        title = self.font.render(self.scene["title"], True, "white")
-        screen.blit(title, (4, 3))
-        hp = self.font.render(f"Luffy HP: {self.player.hp}", True, "white")
-        screen.blit(hp, hp.get_rect(topright=(WIDTH - 4, 3)))
+        screen.blit(self.hud.frame, (0, 0))
+        self.draw_hearts(screen)
+
+    def draw_hearts(self, screen):
+        # TODO 2: fill one heart slot per HP.
+        pass
 
     def draw_banner(self, screen):
         shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)

@@ -1,6 +1,7 @@
-"""Run this file. Edit enemy.py (Steps 1–4) and world.py (Step 5)."""
+"""Run this file. Week 14: food and recovery."""
 import pygame
 
+from audio import load_sounds
 from world import HEIGHT, WIDTH, World
 
 SCALE = 3
@@ -10,8 +11,13 @@ LOOP_FPS = 60
 def main():
     pygame.display.init()
     pygame.font.init()
-    window = pygame.display.set_mode((WIDTH * SCALE, HEIGHT * SCALE))
-    pygame.display.set_caption("Week 13 - Pirates Fight Back")
+    try:
+        pygame.mixer.init()
+    except pygame.error:
+        pass  # No audio device: keep playing without sound.
+    load_sounds()  # Once per game, not once per reset.
+    window = pygame.display.set_mode((WIDTH * SCALE, HEIGHT * SCALE), vsync=True)
+    pygame.display.set_caption("Week 14 - Food and Recovery")
     screen = pygame.Surface((WIDTH, HEIGHT))
     clock = pygame.time.Clock()
     world = World()  # Same lower deck, one pirate encounter.
