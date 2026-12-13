@@ -1,7 +1,7 @@
-"""Run this file. Week 14: food and recovery."""
+"""Run this file. Week 15: Alvida's last stand."""
 import pygame
 
-from audio import load_sounds
+from audio import load_sounds, toggle_sound
 from world import HEIGHT, WIDTH, World
 
 SCALE = 3
@@ -16,11 +16,11 @@ def main():
     except pygame.error:
         pass  # No audio device: keep playing without sound.
     load_sounds()  # Once per game, not once per reset.
-    window = pygame.display.set_mode((WIDTH * SCALE, HEIGHT * SCALE), vsync=True)
-    pygame.display.set_caption("Week 14 - Food and Recovery")
+    window = pygame.display.set_mode((WIDTH * SCALE, HEIGHT * SCALE), vsync=1)
+    pygame.display.set_caption("Week 15 - Defeat Alvida")
     screen = pygame.Surface((WIDTH, HEIGHT))
     clock = pygame.time.Clock()
-    world = World()  # Same lower deck, one pirate encounter.
+    world = World()  # See TEST_BOSS in world.py to choose where to start.
 
     running = True
     while running:
@@ -37,6 +37,8 @@ def main():
                 world.debug = not world.debug
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_F2:
                 world.show_map = not world.show_map
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_m:
+                toggle_sound()
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_r:
                 reset_requested = True
             else:

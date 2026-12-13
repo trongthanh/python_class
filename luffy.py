@@ -193,14 +193,17 @@ class Luffy:
         self.knockout_time = max(0.0, self.knockout_time - dt)
 
     def heal(self, amount):
-        # TODO 4: add HP and report success. TODO 5: refuse at 0 or full, then cap.
-        return False
+        if self.hp == 0 or self.hp == self.MAX_HP:
+            return False
+        self.hp += amount
+        self.hp = min(self.hp, self.MAX_HP)
+        return True
 
-    def hurt(self):
+    def hurt(self, amount=1):
         # NEW — like the pirate's take_hit(), plus a protection timer.
         if self.invulnerable > 0 or self.hp == 0:
             return
-        self.hp -= 1
+        self.hp = max(0, self.hp - amount)
         self.invulnerable = self.INVULNERABLE_TIME
         self.action = ""  # A hit interrupts any punch or windup.
         self.action_time = 0.0
@@ -316,12 +319,12 @@ class Luffy:
             speed = LUFFY["fps"][self.animation]
             self.frame_index = min(len(frames) - 1, int(self.animation_time * speed))
         elif self.action == "punch":
-            # NEW — punch 1, 2 and 3 use pictures 0–4, 5–9 and 10–13.
-            first = (self.punch_count - 1) * 5
-            count = 5
-            if self.punch_count == 3:
-                count = 4
-            self.frame_index = first + min(count - 1, int(self.action_time / self.SHORT_TIME * count))
+            # Left, right, left. Each jab gets its full return pose.
+            first = 0
+            if self.punch_count == 2:
+                first = 5
+            progress = self.action_time / self.SHORT_TIME
+            self.frame_index = first + min(4, int(progress * 5))
         elif self.action == "rapid":
             # NEW — one picture per pulse, then three quick recovery pictures.
             if self.action_time < self.RAPID_PULSES * self.RAPID_PULSE:

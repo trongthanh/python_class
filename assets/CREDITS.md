@@ -1,4 +1,7 @@
-# Week 14 asset credits and restrictions
+# Week 15 asset credits and restrictions
+
+`alvida.png` and the crop/pivot data in `alvida_frames.py` are from the local
+One Piece GBA teacher reference. The same classroom-only restrictions apply.
 
 `food.png` (27 × 31) is the orange from the local One Piece teacher reference;
 keep the same classroom/local-use restrictions. Other assets come from Week 13.
@@ -33,4 +36,6 @@ or replacing it with distributable artwork.
 Collision platforms were traced from the reference `ship_*_guide.png` red
 lines. Those teacher guides and the large original source pack are not shipped.
 The lower-deck gate is moved two pixels left to fit Week 11's cropped picture.
-This snapshot uses only the lower deck; other ship art is not included.
+Week 15 also uses ship_1.png, ship_3.png, food2.png and music.ogg (Musics/7.ogg,
+audio rip by G.o.D.) from the same local teacher reference. The same
+classroom-only restrictions apply.

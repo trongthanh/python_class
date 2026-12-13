@@ -1,84 +1,106 @@
-"""Week 14 — food and three pirates on the lower deck; no scene transitions."""
-from pathlib import Path
-
+"""Three decks. Change TEST_BOSS below, save, then run main.py again."""
 import pygame
 
-from hud import Hud
-
+from alvida import Alvida
 from audio import play_sound
 from effects import HitParticle
 from enemy import Enemy
+from hud import Hud
 from items import Food
+from levels import LEVELS
 from luffy import Luffy
+from spritesheet import ASSETS
 
-ASSETS = Path(__file__).resolve().parent / "assets"
 WIDTH = 240
 HEIGHT = 160
 
-# Same terrain. Enemy entries are centre x, feet y, left limit, right limit.
-SCENE = {'stage': 2, 'title': 'Lower Deck',
-  'picture': 'ship_2.png',
-  'spawn': (45, 250),
-  'floor': [(0, 250, 240),
-            (240, 254, 8),
-            (248, 261, 8),
-            (256, 267, 16),
-            (272, 270, 227),
-            (499, 265, 8),
-            (507, 260, 8),
-            (515, 255, 13),
-            (528, 253, 209),
-            (737, 250, 12),
-            (749, 245, 12),
-            (761, 239, 57),
-            (818, 243, 8),
-            (826, 248, 8),
-            (834, 253, 13),
-            (847, 253, 91),
-            (938, 283, 111),
-            (1049, 173, 220)],
-  'ledges': [(242, 189, 62), (354, 155, 62), (466, 123, 62), (817, 173, 97), (988, 189, 62)],
-  'exit': (1242, 120, 23, 62),
-  # Near the start, mid-deck, and on the upper deck before the EXIT.
-  'food': [(196, 250), (590, 253), (860, 173)],
-  'enemies': [(105, 250, 75, 155), (690, 253, 650, 725), (1150, 173, 1100, 1200)]}
+# Testing shortcut: skip straight to the part we are working on.
+# Change True to False to play from the beginning.
+TEST_BOSS = True
 
 
 class World:
     def __init__(self):
-        self.scene = SCENE
-        self.background = pygame.image.load(str(ASSETS / self.scene["picture"])).convert_alpha()
-        self.sky = pygame.image.load(str(ASSETS / "sky.png")).convert()
-        self.surface = pygame.Surface(self.background.get_size(), pygame.SRCALPHA)
-        self.platforms = []
-        self.floating_platforms = []
-        bottom = self.surface.get_height()
-        for left, top, width in self.scene["floor"]:
-            self.platforms.append(pygame.Rect(left, top, width, bottom - top))
-        for left, top, width in self.scene["ledges"]:
-            self.floating_platforms.append(pygame.Rect(left, top, width, 6))
         self.debug = False
         self.show_map = False
-        self.hud = Hud((WIDTH, HEIGHT), Luffy.MAX_HP, self.scene["stage"], self.scene["title"])
+        self.sky = pygame.image.load(str(ASSETS / "sky.png")).convert()
         self.font = pygame.font.Font(None, 12)
         self.big_font = pygame.font.Font(None, 24)
         self.reset()
 
     def reset(self):
+        if TEST_BOSS:
+            self.load_level(2, Luffy.MAX_HP)
+        else:
+            self.load_level(0, Luffy.MAX_HP)
+
+    def load_level(self, index, hp):
+        # Like Box Pusher: rebuild everything except the health we carried in.
+        self.level_index = index
+        self.scene = LEVELS[index]
+        filename = "ship_" + str(self.scene["ship"]) + ".png"
+        self.background = pygame.image.load(str(ASSETS / filename)).convert_alpha()
+        self.surface = pygame.Surface(self.background.get_size(), pygame.SRCALPHA)
+        self.hud = Hud((WIDTH, HEIGHT), Luffy.MAX_HP, index + 1, self.scene["title"])
+        self.platforms = []
+        self.floating_platforms = []
+        bottom = self.surface.get_height()
+        for left, top, width in self.scene["platforms"]:
+            self.platforms.append(pygame.Rect(left, top, width, bottom - top))
+        for left, top, width in self.scene["floating_platforms"]:
+            self.floating_platforms.append(pygame.Rect(left, top, width, 6))
+
         x, feet = self.scene["spawn"]
-        self.player = Luffy(self.surface, x, feet, platforms=self.platforms,
-                            floating_platforms=self.floating_platforms)
+        self.next_wave = 0
+        self.wave_timer = 0
+        if TEST_BOSS and "boss" in self.scene:
+            x, feet = 1230, 221
+            self.next_wave = len(self.scene["pirate_waves"])  # Skip earlier pirates.
+        self.player = Luffy(self.surface, x, feet, self.platforms, self.floating_platforms)
+        self.player.hp = hp
         self.targets = []
-        for x, feet, left, right in self.scene["enemies"]:
-            self.targets.append(Enemy(self.surface, x, feet, left, right))
+        self.boss = None
+        self.exit_gate = None
+        if "boss" in self.scene:
+            x, feet, left, right = self.scene["boss"]
+            self.boss = Alvida(self.surface, x, feet, left, right, self.platforms)
+            self.targets.append(self.boss)
+        else:
+            self.exit_gate = pygame.Rect(self.scene["exit_gate"])
         self.foods = []
-        for x, feet in self.scene["food"]:
-            self.foods.append(Food(self.surface, x, feet))
+        for x, feet, kind in self.scene["food"]:
+            self.foods.append(Food(self.surface, x, feet, kind))
         self.camera = pygame.Rect(0, 0, WIDTH, HEIGHT)
         self.done = False
         self.game_over = False
         self.particles = []
         self.follow_player()
+
+    def send_pirate(self, dt):
+        self.wave_timer = max(0, self.wave_timer - dt)
+        waves = self.scene["pirate_waves"]
+        if self.next_wave >= len(waves) or self.wave_timer > 0:
+            return
+        if self.player.rect.centerx < waves[self.next_wave]:
+            return
+        pirates = 0
+        for target in self.targets:
+            if target is not self.boss:
+                pirates += 1
+        if pirates >= 3:
+            return
+        # Enter just outside the view, then patrol near the checkpoint.
+        x = self.camera.right + 25
+        if x + 14 > self.surface.get_width():
+            return
+        center = self.player.rect.centerx + 85
+        for floor in self.platforms:
+            if floor.left <= x < floor.right:
+                pirate = Enemy(self.surface, x, floor.top, center - 38, center + 38)
+                self.targets.append(pirate)
+                self.next_wave += 1
+                self.wave_timer = 1.2
+                return
 
     def update(self, dt, keys=None, events=()):
         if self.done or self.game_over:
@@ -91,22 +113,34 @@ class World:
                 self.game_over = True
             return
         self.player.update(dt, keys, events)
+        self.follow_player()
+        self.send_pirate(dt)
         self.hit_targets()
         for target in self.targets:
             target.update(dt, player=self.player)
+            if target is not self.boss:
+                target.follow_floor(self.platforms)
             self.hit_player(target)
             if self.player.hp == 0:
                 break
         self.remove_finished_knockouts()
+        if self.player.hp == 0:
+            return
         self.collect_food()
-        self.follow_player()
-        gate = pygame.Rect(self.scene["exit"])
-        if self.player.hp > 0 and self.player.rect.colliderect(gate):
-            self.done = True
+        if self.boss is not None:
+            self.done = self.boss.defeated()
+        elif self.player.rect.colliderect(self.exit_gate):
+            self.load_level(self.level_index + 1, self.player.hp)
 
     def collect_food(self):
-        # TODO 4: keep uneaten food; play the food sound for eaten food.
-        pass
+        remaining = []
+        for food in self.foods:
+            eaten = food.collect(self.player)
+            if eaten:
+                play_sound("food")
+            else:
+                remaining.append(food)
+        self.foods = remaining
 
     def hit_targets(self):
         # Unchanged from Week 12: once per target per action PULSE.
@@ -122,6 +156,8 @@ class World:
                 target.take_hit()
                 if target.hp < previous_hp:
                     self.show_hit(box.clip(target.rect).center)
+                    if self.player.action == "stretch" and target is not self.boss:
+                        target.push_away(self.player.facing)
                 self.player.hit_targets.append(target)
 
     def hit_player(self, target):
@@ -132,21 +168,27 @@ class World:
         if self.player.rect.colliderect(danger):
             target.hit_this_strike = True
             previous_hp = self.player.hp
-            self.player.hurt()
+            self.player.hurt(target.DAMAGE)
             if self.player.hp < previous_hp:
                 self.show_hit(self.player.rect.clip(danger).center)
 
     def show_hit(self, contact):
         play_sound("hit")
-        # TODO 1a: add six sparks at the contact point.
+        x, y = contact
+        for vx, vy in HitParticle.VELOCITIES:
+            self.particles.append(HitParticle(self.surface, x, y, vx, vy))
 
     def update_particles(self, dt):
-        # TODO 1b: move every spark. TODO 1c: keep only live ones.
-        pass
+        remaining = []
+        for particle in self.particles:
+            particle.update(dt)
+            if particle.life > 0:
+                remaining.append(particle)
+        self.particles = remaining
 
     def draw_particles(self):
-        # TODO 1a: draw every spark on the world surface.
-        pass
+        for particle in self.particles:
+            particle.draw()
 
     def remove_finished_knockouts(self):
         remaining = []
@@ -164,7 +206,10 @@ class World:
         self.draw_sky(screen)
         self.surface.fill((0, 0, 0, 0))
         self.surface.blit(self.background, (0, 0))
-        self.draw_exit()
+        if self.exit_gate is not None:
+            pygame.draw.rect(self.surface, "gold", self.exit_gate, 2)
+            label = self.font.render("EXIT", True, "gold")
+            self.surface.blit(label, (self.exit_gate.left, self.exit_gate.top - 10))
         for food in self.foods:
             food.draw()
         for target in self.targets:
@@ -186,20 +231,15 @@ class World:
         sky_y = -self.camera.y // 5
         screen.blit(self.sky, (sky_x, sky_y))
 
-    def draw_exit(self):
-        gate = pygame.Rect(self.scene["exit"])
-        pygame.draw.rect(self.surface, "gold", gate, 2)
-        label = self.font.render("EXIT", True, "gold")
-        self.surface.blit(label, (gate.left, gate.top - 10))
-
     def draw_debug(self):
         for platform in self.platforms + self.floating_platforms:
             pygame.draw.rect(self.surface, "lime", platform, 1)
         pygame.draw.rect(self.surface, "cyan", self.player.rect, 1)
         for target in self.targets:
             pygame.draw.rect(self.surface, "white", target.rect, 1)
-            pygame.draw.line(self.surface, "yellow", (target.left_x, target.rect.bottom - 1),
-                             (target.right_x, target.rect.bottom - 1))
+            if target is not self.boss:
+                pygame.draw.line(self.surface, "yellow", (target.left_x, target.rect.bottom - 1),
+                                 (target.right_x, target.rect.bottom - 1))
             danger = target.danger_rect()
             if danger is not None:
                 pygame.draw.rect(self.surface, "orangered", danger, 1)
@@ -221,15 +261,16 @@ class World:
         self.draw_hearts(screen)
 
     def draw_hearts(self, screen):
-        # TODO 2: fill one heart slot per HP.
-        pass
+        for slot in range(self.player.hp):
+            x = 5 + slot * 10
+            screen.blit(self.hud.heart, (x, 4))
 
     def draw_banner(self, screen):
         shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
         shade.fill((0, 0, 0, 150))
         screen.blit(shade, (0, 0))
-        message = "KNOCKED OUT!" if self.game_over else "SCENE CLEAR!"
+        message = "KNOCKED OUT!" if self.game_over else "ALVIDA DEFEATED!"
         label = self.big_font.render(message, True, "gold")
         screen.blit(label, label.get_rect(center=(WIDTH // 2, 68)))
-        label = self.font.render("R: restart the encounter", True, "white")
+        label = self.font.render("R: restart", True, "white")
         screen.blit(label, label.get_rect(center=(WIDTH // 2, 91)))

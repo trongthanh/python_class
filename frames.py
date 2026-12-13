@@ -1,7 +1,7 @@
 """Supplied original-sheet crops/pivots and playback speeds.
 
 Luffy keeps Week 12's rows and adds rapid, hurt and knockout pictures.
-The three J punches use slices 0-4, 5-9 and 10-13 of the punch row.
+J uses frames 0-4, 5-9, then 0-4 again. Only press four starts rapid.
 The pirate gains walk, attack, hurt and knockout pictures from the same sheet.
 FPS belongs with the art; enemy.py chooses which picture shows.
 """

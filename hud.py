@@ -41,5 +41,5 @@ class Hud:
         self.frame.blit(font.render(name, True, 'black'), box.move(1, 1))
         self.frame.blit(gold, box)
         pygame.draw.rect(self.frame, (0, 0, 0, 180), (0, height - 12, width, 12))
-        hints = 'A/D: MOVE SPACE: JUMP J: PUNCH K: PISTOL R: RESET'
+        hints = 'A/D: MOVE  SPACE: JUMP  J/K: ATTACK  R: RESET'
         self.frame.blit(font.render(hints, True, 'white'), (5, height - 10))

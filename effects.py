@@ -14,9 +14,16 @@ class HitParticle:
         self.life = 0.24
 
     def update(self, dt):
-        # TODO 1b: move, then let gravity pull. TODO 1c: count down life.
-        pass
+        self.life -= dt
+        self.x += self.vx * dt
+        self.y += self.vy * dt
+        self.vy += 140 * dt
 
     def draw(self):
-        # TODO 1a: a white spark with a dark outline. TODO 1c: fade its color.
-        pass
+        color = "white"
+        if self.life < 0.08:
+            color = "orange"
+        elif self.life < 0.16:
+            color = "yellow"
+        pygame.draw.rect(self.surface, "black", (self.x - 1, self.y - 1, 4, 4))
+        pygame.draw.rect(self.surface, color, (self.x, self.y, 2, 2))

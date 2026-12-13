@@ -1,20 +1,24 @@
-"""A stationary orange on the ship."""
+"""Oranges restore one heart. The rare roast restores four."""
 import pygame
 
 from spritesheet import ASSETS
 
 
 class Food:
-    def __init__(self, surface, x, feet):
+    def __init__(self, surface, x, feet, kind="orange"):
         self.surface = surface
-        self.image = pygame.image.load(str(ASSETS / "food.png")).convert_alpha()
+        filename = "food.png"
+        self.amount = 1
+        if kind == "pig":
+            filename = "food2.png"
+            self.amount = 4
+        self.image = pygame.image.load(str(ASSETS / filename)).convert_alpha()
         self.rect = self.image.get_rect(midbottom=(x, feet))
-        self.amount = 3
 
     def draw(self):
-        # TODO 3: draw on the ship, not the screen.
-        pass
+        self.surface.blit(self.image, self.rect)
 
     def collect(self, player):
-        # TODO 4: only ask Luffy to heal if his body overlaps the orange.
+        if self.rect.colliderect(player.rect):
+            return player.heal(self.amount)
         return False

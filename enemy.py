@@ -1,8 +1,4 @@
-"""Week 13 — Week 12's practice pirate gets HP, a patrol and a strike.
-
-Students write take_hit(), update(), patrol() and danger_rect().
-The pictures come from the same pirate sheet; choose_picture() is supplied.
-"""
+"""Pirates patrol the deck after entering from the right."""
 import pygame
 
 from audio import play_sound
@@ -12,7 +8,9 @@ from spritesheet import SpriteSheet
 
 
 class Enemy:
+    DAMAGE = 1
     MAX_HP = 5
+    PUSH_DISTANCE = 65
     HURT_TIME = 0.30
     KNOCKOUT_TIME = 0.90
     SPEED = 45  # World pixels per second.
@@ -36,18 +34,20 @@ class Enemy:
         self.facing = -1
         self.hp = self.MAX_HP
         self.hurt_time = 0.0  # Time left in the hurt pose.
+        self.push_speed = 0
         self.knockout_time = 0.0  # Time left lying on the deck.
         self.attack_time = 0.0  # Time left in the whole attack.
         self.hit_this_strike = False
         self.animation_time = 0.0
         self.drawn_x = center_x  # Where the last picture was drawn.
-        self.font = pygame.font.Font(None, 12)
+
 
     def take_hit(self):
         # STEP 1 — lose one HP; a hit interrupts the pirate's own attack.
         if self.hp == 0:
             return
         self.hp -= 1
+        self.push_speed = 0
         self.attack_time = 0.0
         if self.hp == 0:
             self.knockout_time = self.KNOCKOUT_TIME
@@ -61,6 +61,7 @@ class Enemy:
             self.knockout_time = max(0.0, self.knockout_time - dt)
             return
         if self.hurt_time > 0:
+            self.slide(min(dt, self.hurt_time))
             self.hurt_time = max(0.0, self.hurt_time - dt)
             return
         # STEP 3 — finish the current attack, or decide to start one.
@@ -82,13 +83,30 @@ class Enemy:
                 return
         self.patrol(dt)
 
+    def push_away(self, direction):
+        self.push_speed = direction * self.PUSH_DISTANCE / self.HURT_TIME
+
+    def slide(self, dt):
+        if self.push_speed == 0:
+            return
+        self.rect.x += self.push_speed * dt
+        self.rect.clamp_ip(self.surface.get_rect())
+        self.left_x = min(self.left_x, self.rect.centerx)
+        self.right_x = max(self.right_x, self.rect.centerx)
+
+    def follow_floor(self, platforms):
+        for floor in platforms:
+            if floor.left <= self.rect.centerx < floor.right:
+                self.rect.bottom = floor.top
+                return
+
     def patrol(self, dt):
         # STEP 2 — walk; at either end, stop exactly on the end and turn.
         self.rect.centerx += self.direction * self.SPEED * dt
         if self.rect.centerx <= self.left_x:
             self.rect.centerx = self.left_x
             self.direction = 1
-        elif self.rect.centerx >= self.right_x:
+        elif self.direction == 1 and self.rect.centerx >= self.right_x:
             self.rect.centerx = self.right_x
             self.direction = -1
         self.facing = self.direction
@@ -147,7 +165,3 @@ class Enemy:
             return
         if self.is_warning():
             pygame.draw.rect(self.surface, "orange", self.rect, 2)
-        label = self.font.render(f"HP: {self.hp}", True, "white")
-        label_box = label.get_rect(midbottom=(self.rect.centerx, self.rect.top - 3))
-        pygame.draw.rect(self.surface, "black", label_box.inflate(4, 2))
-        self.surface.blit(label, label_box)
