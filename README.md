@@ -35,45 +35,46 @@ Nếu chưa có pygame-ce, cài giống vậy: `python3 -m pip install pygame-ce
 
 ## Chạy game
 
-Giải nén bài học vào một thư mục riêng. Mở `pool.py` trong Sublime Text và
+Giải nén bài học vào một thư mục riêng. Mở `machine.py` trong Sublime Text và
 nhấn **⌘B** (macOS) / **Ctrl+B** (Windows) với build system **Python Main**
 (xem bên dưới), hoặc mở terminal tại thư mục đó và chạy `python3 main.py`
 (Windows: `py -3 main.py`).
 
-**Chạy `main.py`**, không chạy riêng `pool.py` hay `hand.py`.
+**Chỉ cần chạy một lần.** Giữ cửa sổ game mở; mỗi khi em lưu `machine.py`
+(**⌘S** / **Ctrl+S**), game tự dựng lại và chạy từ đầu. Nếu có dòng chữ đỏ ở
+cuối cửa sổ, xem số dòng bị lỗi, sửa rồi lưu lại.
 
-## Starter tuần 1 — Hồ hình khối (The Shape Pool)
+## Starter tuần 2 — Cỗ máy bi (The Marble Machine)
 
-Starter mở ra một cửa sổ tối với dòng chữ *"The space is empty"*: thế giới vật lý
-chưa có gì. Trên lớp, chúng ta lần lượt làm 8 bước trong `pool.py`. Sau mỗi
-bước, lưu tệp và chạy lại để xem kết quả mới:
+Starter mở ra một lưới tọa độ với dòng chữ *"Step 1: Build the world in
+machine.py."* Nhiệm vụ: chỉ dùng các tấm dốc để đưa viên bi đỏ tới đích màu
+xanh lá. Trên lớp, chúng ta lần lượt làm 7 bước trong `machine.py`:
 
-1. Một quả bóng đỏ trôi trong không gian (quán tính).
-2. Trọng lực kéo quả bóng rơi xuống.
-3. Sàn nhà: nảy (`elasticity`) và lăn (`friction`).
-4. Hai bức tường và nắp: thành một cái hồ.
-5. Đổ đầy hồ bằng 45 quả bóng to nhỏ khác nhau.
-6. Thêm hộp và tấm ván.
-7. Thêm đa giác từ 3 đến 8 cạnh.
-8. Phím Space: cú đá như nhau cho mọi vật — vật nhẹ bay cao, vật nặng chỉ nảy lên.
+1. Dựng thế giới: các thanh ray xanh dương và đích của từng màn.
+2. Tạo viên bi đỏ, lơ lửng trong không gian.
+3. Bật trọng lực.
+4. Màn 1 — Missing Bridge: tấm dốc bằng gỗ.
+5. Màn 2 — Zigzag: tấm dốc bằng băng, trơn trượt.
+6. Thêm tấm dốc thứ hai để hoàn thành Zigzag.
+7. Màn 3 — Rubber Jump: tấm dốc cao su giúp bi nảy lên, vượt qua bức tường.
 
-**Điều khiển:** kéo chuột để nhấc và ném · chuột phải thêm hình · Space đá ·
-R làm lại · Esc thoát.
+**Điều khiển:** 1–3 chọn màn · R chơi lại · Space tạm dừng · → đi từng bước khi
+đang dừng · S chạy chậm · G bật/tắt lưới · Esc thoát. Rê chuột để đọc tọa độ.
 
 ## Các tệp trong dự án
 
 | Tệp / thư mục | Nội dung |
 |---|---|
-| `main.py` | Điểm khởi chạy: vòng lặp game, chuột, bàn phím và vẽ bằng Pymunk |
-| `pool.py` | **Tệp học sinh sửa:** thế giới vật lý và các hình khối |
-| `hand.py` | "Bàn tay" chuột để nhấc, kéo và ném hình |
+| `main.py` | Điểm khởi chạy: vòng lặp game, bàn phím, lưới và vết đi của viên bi |
+| `machine.py` | **Tệp học sinh sửa:** thế giới vật lý, viên bi và các tấm dốc |
+| `playground.py` | Tự nạp lại `machine.py` mỗi khi lưu và báo lỗi |
 | `support/` | Công cụ hỗ trợ trình soạn thảo, không phải mã chạy game |
 
 ## Thư mục `support/`
 
 ### `Python Main.sublime-build`
 
-**Mục đích:** nhấn Build khi đang sửa một module như `pool.py`
+**Mục đích:** nhấn Build khi đang sửa một module như `machine.py`
 mà vẫn chạy `main.py` — không cần chuyển sang tab `main.py`.
 
 #### Cài một lần trong Sublime Text
@@ -87,13 +88,13 @@ mà vẫn chạy `main.py` — không cần chuyển sang tab `main.py`.
    - **macOS:** `⌘B`
    - **Windows / Linux:** `Ctrl+B`
 
-Ví dụ, khi đang sửa `pool.py`:
+Ví dụ, khi đang sửa `machine.py`:
 
 ```text
 thu_muc_bai_hoc/
   main.py        ← tệp được chạy
-  pool.py        ← tab đang mở
-  hand.py
+  machine.py     ← tab đang mở
+  playground.py
 ```
 
 Build system đặt thư mục làm việc là thư mục của tệp đang mở và chạy
